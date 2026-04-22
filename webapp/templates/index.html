@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Domain & Social Checker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    .top-bar { background: #6c63ff; height: 5px; }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 6vw, 32px);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .subtitle { color: #64748b; font-size: 14px; margin-bottom: 28px; }
+
+    /* Help */
+    .help-btn {
+      float: right;
+      background: #1a1d27;
+      color: #6c63ff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .help-btn.active { background: #6c63ff; color: white; }
+
+    .help-panel {
+      display: none;
+      background: #12172b;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .help-panel.visible { display: block; }
+    .help-panel h3 { color: #6c63ff; margin-bottom: 4px; margin-top: 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+    .help-panel h3:first-child { margin-top: 0; }
+    .help-panel p { color: #e2e8f0; }
+
+    /* Input */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: #252836;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 16px;
+      color: #e2e8f0;
+      outline: none;
+      transition: box-shadow .2s;
+    }
+    input[type="text"]:focus { box-shadow: 0 0 0 2px #6c63ff; }
+
+    button.check-btn {
+      background: #6c63ff;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .2s;
+    }
+    button.check-btn:hover { background: #574fd6; }
+    button.check-btn:disabled { background: #3a3760; cursor: not-allowed; }
+
+    /* Spinner */
+    .spinner {
+      display: none;
+      text-align: center;
+      padding: 32px;
+      color: #64748b;
+      font-size: 15px;
+    }
+    .spinner.visible { display: block; }
+    .dot { animation: blink 1.2s infinite; }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+    /* Sections */
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      margin-top: 24px;
+    }
+
+    /* Domain cards */
+    .domain-row { display: flex; gap: 12px; }
+
+    .domain-card {
+      flex: 1;
+      background: #1a1d27;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+    }
+    .card-bar { width: 4px; flex-shrink: 0; }
+    .card-body { padding: 14px 16px; }
+    .card-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .card-status { font-size: 13px; }
+
+    /* Social grid */
+    .social-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 420px) { .social-grid { grid-template-columns: 1fr; } }
+
+    .social-card {
+      background: #1a1d27;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+    }
+    .social-card .card-body { overflow: hidden; }
+    .card-url {
+      font-size: 11px;
+      color: #64748b;
+      font-family: 'Consolas', monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .green { color: #22c55e; }
+    .red   { color: #ef4444; }
+    .yellow{ color: #f59e0b; }
+    .bar-green  { background: #22c55e; }
+    .bar-red    { background: #ef4444; }
+    .bar-yellow { background: #f59e0b; }
+
+    #results { display: none; }
+    #results.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="top-bar"></div>
+  <div class="container">
+
+    <div style="overflow:hidden; margin-bottom:6px;">
+      <button class="help-btn" id="helpBtn" onclick="toggleHelp()">?</button>
+      <h1>Domain & Social Checker</h1>
+    </div>
+    <p class="subtitle">Verifica dominios y redes sociales al instante</p>
+
+    <div class="help-panel" id="helpPanel">
+      <h3>¿Cómo usar?</h3>
+      <p>Escribe un nombre y presiona Verificar. La herramienta comprobará si está disponible como dominio .com y .cl, y en Instagram, Twitter/X, Facebook, TikTok, YouTube, LinkedIn y GitHub.</p>
+      <h3>Colores</h3>
+      <p>🟢 Verde = Disponible &nbsp;|&nbsp; 🔴 Rojo = Tomado &nbsp;|&nbsp; 🟡 Amarillo = Incierto</p>
+      <h3>Nota</h3>
+      <p>Disponible no garantiza que puedas registrarlo. Verifica siempre en el sitio oficial antes de decidir.</p>
+    </div>
+
+    <div class="input-row">
+      <input type="text" id="searchInput" placeholder="Escribe un nombre..." autocomplete="off" autocorrect="off" autocapitalize="off">
+      <button class="check-btn" id="checkBtn" onclick="runCheck()">Verificar</button>
+    </div>
+
+    <div class="spinner" id="spinner">
+      Verificando<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span>
+    </div>
+
+    <div id="results">
+      <p class="section-title">🌐 Dominios</p>
+      <div class="domain-row" id="domainRow"></div>
+
+      <p class="section-title">📱 Redes Sociales</p>
+      <div class="social-grid" id="socialGrid"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const input = document.getElementById("searchInput");
+    input.addEventListener("keydown", e => { if (e.key === "Enter") runCheck(); });
+
+    function toggleHelp() {
+      const panel = document.getElementById("helpPanel");
+      const btn   = document.getElementById("helpBtn");
+      const open  = panel.classList.toggle("visible");
+      btn.classList.toggle("active", open);
+    }
+
+    function colorClass(status) {
+      if (status === "disponible") return "green";
+      if (status === "tomado")     return "red";
+      return "yellow";
+    }
+    function barClass(status) {
+      if (status === "disponible") return "bar-green";
+      if (status === "tomado")     return "bar-red";
+      return "bar-yellow";
+    }
+    function label(status) {
+      if (status === "disponible") return "Disponible";
+      if (status === "tomado")     return "Tomado";
+      return "Incierto";
+    }
+
+    async function runCheck() {
+      const word = input.value.trim().toLowerCase();
+      if (!word) return;
+
+      document.getElementById("checkBtn").disabled = true;
+      document.getElementById("spinner").classList.add("visible");
+      document.getElementById("results").classList.remove("visible");
+      document.getElementById("domainRow").innerHTML = "";
+      document.getElementById("socialGrid").innerHTML = "";
+
+      try {
+        const res  = await fetch(`/check?q=${encodeURIComponent(word)}`);
+        const data = await res.json();
+
+        // Dominios
+        const domRow = document.getElementById("domainRow");
+        for (const [tld, status] of Object.entries(data.domains)) {
+          domRow.innerHTML += `
+            <div class="domain-card">
+              <div class="card-bar ${barClass(status)}"></div>
+              <div class="card-body">
+                <div class="card-name">${word}.${tld}</div>
+                <div class="card-status ${colorClass(status)}">${label(status)}</div>
+              </div>
+            </div>`;
+        }
+
+        // Redes sociales
+        const grid = document.getElementById("socialGrid");
+        for (const [platform, info] of Object.entries(data.socials)) {
+          grid.innerHTML += `
+            <div class="social-card">
+              <div class="card-bar ${barClass(info.status)}"></div>
+              <div class="card-body" style="min-width:0">
+                <div class="card-name">${platform}</div>
+                <div class="card-status ${colorClass(info.status)}">${label(info.status)}</div>
+                <div class="card-url">${info.url}</div>
+              </div>
+            </div>`;
+        }
+
+        document.getElementById("results").classList.add("visible");
+      } catch(e) {
+        alert("Error al conectar con el servidor.");
+      } finally {
+        document.getElementById("spinner").classList.remove("visible");
+        document.getElementById("checkBtn").disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
